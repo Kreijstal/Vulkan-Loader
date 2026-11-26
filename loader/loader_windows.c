@@ -98,6 +98,7 @@ void windows_initialization(void) {
 #endif
 }
 
+#ifndef BUILD_STATIC_LOADER
 BOOL WINAPI DllMain(HINSTANCE hinstance, DWORD reason, LPVOID reserved) {
     (void)hinstance;
     switch (reason) {
@@ -118,6 +119,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstance, DWORD reason, LPVOID reserved) {
     }
     return TRUE;
 }
+#endif
 
 static wchar_t* loader_get_next_path_wide(wchar_t* path) {
     uint32_t len;

@@ -37,7 +37,7 @@ if (is_win) {
 
 config("vulkan_internal_config") {
   defines = [ "VK_ENABLE_BETA_EXTENSIONS" ]
-  if (is_clang || !is_win) {
+  if (is_clang || !is_msvc) {
     cflags = [
       "-Wno-conversion",
       "-Wno-extra-semi",
@@ -78,7 +78,7 @@ config("vulkan_loader_config") {
   ]
 
   cflags = []
-  if (is_win) {
+  if (is_msvc) {
     cflags += [ "/wd4201" ]
   }
   if (is_linux || is_chromeos) {
@@ -102,6 +102,9 @@ config("vulkan_loader_config") {
     # Thus, we need to disable the function sanitizer so that Vulkan
     # applications created using Vulkan-Hpp can run correctly.
     cflags += [ "-fno-sanitize=function" ]
+  }
+  if (!vulkan_loader_shared) {
+    defines += [ "BUILD_STATIC_LOADER" ]
   }
 }
 
@@ -245,7 +248,13 @@ if (!is_android) {
         "$target_gen_dir/loader.rc",
         "loader/vulkan-1.def",
       ]
-      if (!is_clang) {
+      if (!vulkan_loader_shared) {
+        sources -= [
+          "loader/loader.rc",
+          "loader/vulkan-1.def",
+        ]
+      }
+      if (is_msvc && !is_clang) {
         cflags = [
           "/wd4054",  # Type cast from function pointer
           "/wd4055",  # Type cast from data pointer
@@ -264,7 +273,11 @@ if (!is_android) {
       if (is_clang) {
         cflags = [ "-Wno-incompatible-pointer-types" ]
       }
-      libs = [ "Cfgmgr32.lib" ]
+      if (is_mingw) {
+        libs = [ "cfgmgr32" ]
+      } else {
+        libs = [ "Cfgmgr32.lib" ]
+      }
       deps += [ ":gen_loader_rc" ]
     }
     if (is_linux || is_chromeos) {
